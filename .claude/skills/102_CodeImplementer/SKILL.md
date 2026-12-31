@@ -59,4 +59,4 @@ If anything fails, fix it and run the gate again. Record the result:
 1. Write a comment to a temporary file outside the repo (scratchpad directory): summary of changes, files changed, the verification block, and what Stefan should test. Post it with `gh issue comment <N> --body-file <file>`
 2. `gh issue edit <N> --remove-label "status:ready-for-implementation" --add-label "status:ready-for-test"`. If a label is missing in the repo, create it with `gh label create`
 3. Tell Stefan: "Implementation complete for issue #<N>"
-4. **WAIT for Stefan's explicit command to commit.** With several tasks, ask whether to commit before starting the next one, so that each commit belongs to one issue
+4. **WAIT for Stefan's explicit command to commit** (a message or `/501_RepoCommit`). With several tasks, ask whether to commit before starting the next one, so that each commit belongs to one issue
