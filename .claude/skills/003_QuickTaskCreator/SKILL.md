@@ -1,13 +1,23 @@
 ---
-description: Use when a bug or issue with a different root cause than the current task is discovered during other work and needs its own GitHub issue
+description: Use when new work has to be turned into one or more GitHub task issues, or when a bug or issue with a different root cause than the current task is discovered during other work
 allowed-tools: Bash(gh issue:*), Bash(gh label:*)
+argument-hint: "[what the tasks are about, optional]"
 ---
 
-# Quick Task Creator
+# Task Creator
 
-Files a separate issue for a problem with a **different root cause** than the current task. Feedback on the current task with the same root cause stays on its own issue.
+Creates task issues that are ready for `/101_ImplementationPlanner`. No implementation plans are written here.
 
-## 1. Draft from the conversation
+- **A problem found while working on something else** → Path A
+- **New work, such as a feature or a part of the project description** → Path B
+
+If neither the conversation nor `$ARGUMENTS` shows which one applies, ask Stefan.
+
+## Path A: Problem found during other work
+
+Only for a **different root cause** than the current task. Feedback with the same root cause stays on its own issue.
+
+### A1. Draft from the conversation
 
 Draft a title and a description: root cause, observed behaviour, expected behaviour.
 
@@ -18,45 +28,70 @@ Draft a title and a description: root cause, observed behaviour, expected behavi
 
 Verify that every cited path exists. Mark counts taken over from elsewhere as unverified unless you checked them.
 
-## 2. Ask Stefan
+Acceptance criteria and technical requirements may say "To be defined during planning".
 
-Show the draft, then use a single AskUserQuestion call with 3 questions:
+### A2. Ask Stefan
+
+Show the draft, then use a single AskUserQuestion call with 2 questions:
 
 1. **Title:** "Agree" or "Modify"
 2. **Description:** "Use analysis" or "Modify"
-3. **Parent epic:** "No parent epic" or "Specify epic" (number via Other)
 
-## 3. Create the issue
+Create the issue as described below, then **return to the previous work**.
 
-Write the body to a temporary file outside the repo (scratchpad directory):
+## Path B: New work
+
+### B1. Read the context
+
+- The files in `docs/ProjectDescription/` relevant to the work, and all of `docs/ADR/`. Where they differ, the ADR applies
+- Existing code the work touches, and what can be reused
+- `gh issue list --state all`, so nothing is created twice
+
+Tell Stefan about contradictions and gaps, and ask. Do not fill them with assumptions.
+
+### B2. Agree on the tasks
+
+Show the proposed tasks in dependency order:
+
+| Order | Title | Description | Acceptance criteria | Depends on |
+|---|---|---|---|---|
+
+- Each task is small enough to be planned, tested and committed on its own
+- Acceptance criteria are testable
+- If there is more than one sensible way to split the work, name the alternative and recommend one
+- Maximum 10 tasks; ask before exceeding it
+
+Get approval for the table. If Stefan wants changes, revise and ask again.
+
+## Create the issues
+
+Write each body to a temporary file outside the repo (scratchpad directory):
 
 ```markdown
 ## Description
-[Description from step 2]
 
-**Parent Epic:** #<EpicNo>   <- omit the line if there is none
+[What has to be done, or the analysis from A1]
 
 ## Acceptance Criteria
-- [ ] To be defined during planning
+
+- [ ] [Testable]
 
 ## Technical Requirements
-- To be defined during planning
+
+- [Constraints, with the source: file and cell, slide or ADR]
 
 ## Dependencies
-- Depends on: none
-- Blocks: none
 
-_Created via /003_QuickTaskCreator during work on another task._
+- Depends on: [#number or none]
+- Blocks: [#number or none]
 ```
 
 ```bash
 gh issue create --title "<title>" --label "type:task" --label "status:ready-for-planning" --body-file <file>
 ```
 
-If a label is missing in the repo, create it with `gh label create`.
+Create the issues in dependency order, so that "Depends on" can use real numbers. Fill in "Blocks" afterwards with `gh issue edit <N> --body-file <file>`. If a label is missing in the repo, create it with `gh label create`.
 
-With a parent epic, add `- #<new issue>: <title>` to the "Child Tasks" section of the epic body (`gh issue view`, then `gh issue edit --body-file`).
+## Report
 
-## 4. Report and return
-
-Give Stefan the issue number, URL and title, then **return to the previous work**.
+List the issue numbers, titles and URLs in working order, and tell Stefan they are ready for `/101_ImplementationPlanner`.

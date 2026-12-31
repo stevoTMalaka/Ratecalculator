@@ -18,7 +18,7 @@ Issue numbers come from `$ARGUMENTS`. If empty, ask for them and stop.
 For each task: `gh issue view <N> --json number,title,state,labels,body,comments`
 
 - If the label `status:ready-for-planning` is missing, tell Stefan and wait
-- Read the parent epic and the plans of tasks this one depends on
+- Read the plans of tasks this one depends on
 
 ## 2. Research
 

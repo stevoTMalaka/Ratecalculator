@@ -8,8 +8,6 @@ labels: "type:task, status:ready-for-planning"
 
 [What has to be done]
 
-**Parent Epic:** #[number, or remove this line]
-
 ## Acceptance Criteria
 
 - [ ] [Testable]

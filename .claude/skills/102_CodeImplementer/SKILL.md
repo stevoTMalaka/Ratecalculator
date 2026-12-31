@@ -15,7 +15,7 @@ For each task: `gh issue view <N> --json number,title,state,labels,body,comments
 
 - If the label `status:ready-for-implementation` is missing, tell Stefan and wait
 - If neither body nor comments contain an "Implementation Plan" section, tell Stefan and wait
-- Read the parent epic where it is relevant, and the ADRs and project description files the plan refers to
+- Read the ADRs and project description files the plan refers to
 
 With several tasks, state the order with a short reason and proceed. Wait only if dependencies are unclear.
 
@@ -38,8 +38,12 @@ Use `superpowers:test-driven-development`: write the tests from the plan's test 
 Every statement needs evidence from a run made after the last code change.
 
 1. **Tests:** run the full test command. All pass, with no unexpected output
-2. **Browser:** if the display or game flow changed, open the HTML file in a real browser via playwright and do the plan's browser check, with no console errors. If playwright cannot open `file://` or is unavailable, say so and list what Stefan has to check by hand
-3. **Standalone:** the HTML file loads nothing from the network
+2. **Browser:** if the display or game flow changed, do the plan's browser check in a real browser via playwright, with no console errors (a 404 for `favicon.ico` comes from the local server and does not count). Playwright blocks `file://`, so serve the folder locally:
+   - Run in the background: `python3 -m http.server 8765 --bind 127.0.0.1 --directory <folder of the HTML file>`. If the port is taken, use another one
+   - Wait until it answers: `curl -s -o /dev/null --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/`
+   - Open `http://127.0.0.1:8765/<file>.html`. Afterwards close the browser and stop the server you started
+   - If playwright is unavailable, say so and list what Stefan has to check by hand
+3. **Standalone:** the HTML file loads nothing else. Search it for external URLs, `fetch` and references to other files, and check in playwright's network requests, static resources included, that only the HTML file was requested (a browser request for `favicon.ico` does not count). Opening it with a double-click stays a check for Stefan
 4. **Diff:** review `git diff` and `git status` for correctness, unrelated changes and unrequested functionality
 5. **Acceptance criteria:** go through each one in the issue
 
@@ -56,7 +60,7 @@ If anything fails, fix it and run the gate again. Record the result:
 
 ## 5. Hand over (per task)
 
-1. Write a comment to a temporary file outside the repo (scratchpad directory): summary of changes, files changed, the verification block, and what Stefan should test. Post it with `gh issue comment <N> --body-file <file>`
+1. Write a comment to a temporary file outside the repo (scratchpad directory): summary of changes, files changed, the verification block, and what Stefan should test, including opening the HTML file with a double-click. Post it with `gh issue comment <N> --body-file <file>`
 2. `gh issue edit <N> --remove-label "status:ready-for-implementation" --add-label "status:ready-for-test"`. If a label is missing in the repo, create it with `gh label create`
 3. Tell Stefan: "Implementation complete for issue #<N>"
 4. **WAIT for Stefan's explicit command to commit** (a message or `/501_RepoCommit`). With several tasks, ask whether to commit before starting the next one, so that each commit belongs to one issue
