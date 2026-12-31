@@ -205,3 +205,134 @@ test('shows the exact rate without trailing zeros', () => {
 test('limits the exact rate to two decimals', () => {
   assert.equal(L.formatExactRate(4 / 7), '0.57');
 });
+
+const answeredGame = () => {
+  const game = startedGame();
+  return L.answerRound(game, game.solution.rate, 8500);
+};
+
+test('draws again when the time repeats', () => {
+  const random = sequence(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0);
+  assert.equal(L.generateNextRound(random, { secondsToXpt: 402 }).secondsToXpt, 531);
+});
+
+test('never repeats a time', () => {
+  const random = seededRandom(2);
+  let previous = L.generateRound(random);
+  for (let i = 0; i < 50000; i += 1) {
+    const next = L.generateNextRound(random, previous);
+    assert.notEqual(next.secondsToXpt, previous.secondsToXpt);
+    previous = next;
+  }
+});
+
+test('starts the next round', () => {
+  const answered = answeredGame();
+  const next = L.continueSession(answered, seededRandom(3), 20000);
+  assert.equal(next.phase, 'running');
+  assert.equal(next.startedAt, 20000);
+  assert.notEqual(next.round.secondsToXpt, answered.round.secondsToXpt);
+  assert.deepEqual(next.solution, L.calculateSolution(next.round));
+  assert.deepEqual(next.answers, answered.answers);
+});
+
+test('ignores Continue without an answer', () => {
+  const game = startedGame();
+  assert.equal(L.continueSession(game, lowest, 1), game);
+});
+
+test('collects answers over several rounds', () => {
+  const random = seededRandom(4);
+  let game = L.startSession(random, 0);
+  game = L.answerRound(game, game.solution.rate, 5000);
+  game = L.continueSession(game, random, 10000);
+  game = L.answerRound(game, wrongRate(game), 17000);
+  game = L.continueSession(game, random, 20000);
+  game = L.answerRound(game, game.solution.rate, 29000);
+  assert.deepEqual(game.answers.map((answer) => answer.correct), [true, false, true]);
+  assert.deepEqual(game.answers.map((answer) => answer.timeMs), [5000, 7000, 9000]);
+});
+
+const answers = (correct, incorrect) => [
+  ...Array(correct).fill({ rate: 8, correct: true, timeMs: 10000 }),
+  ...Array(incorrect).fill({ rate: 5, correct: false, timeMs: 20000 }),
+];
+const award = (correct, incorrect) => L.awardFor(L.summarise(answers(correct, incorrect)));
+const statement = (correct, incorrect) => L.statementFor(L.summarise(answers(correct, incorrect)));
+
+test('summarises a known series', () => {
+  const series = [[true, 10000], [false, 20000], [true, 30000], [false, 40000]]
+    .map(([correct, timeMs]) => ({ rate: 8, correct, timeMs }));
+  assert.deepEqual(L.summarise(series), {
+    total: 4, correct: 2, incorrect: 2, averageMs: 25000, averageIncorrectMs: 30000,
+  });
+});
+
+test('has no average without incorrect answers', () => {
+  assert.equal(L.summarise(answers(2, 0)).averageIncorrectMs, null);
+});
+
+test('gives no award for 9 answers', () => {
+  assert.equal(award(9, 0), null);
+  assert.equal(award(8, 1), null);
+});
+
+test('gives the cup for 10 answers without an error', () => {
+  assert.equal(award(10, 0), 'cup');
+});
+
+test('gives silver for one error', () => {
+  assert.equal(award(9, 1), 'silver');
+});
+
+test('gives silver at exactly 80%', () => {
+  assert.equal(award(8, 2), 'silver');
+  assert.equal(award(80, 20), 'silver');
+});
+
+test('gives no award just below 80%', () => {
+  assert.equal(award(15, 4), null);
+  assert.equal(award(79, 21), null);
+});
+
+test('statement for the cup', () => {
+  assert.match(statement(10, 0), /^Outstanding!/);
+});
+
+test('statement for silver', () => {
+  assert.match(statement(8, 2), /^Great work!/);
+});
+
+test('statement without errors, under 10 answers', () => {
+  assert.match(statement(9, 0), /^No errors so far!/);
+});
+
+test('statement from 80%, under 10 answers', () => {
+  assert.match(statement(4, 1), /^Strong result!/);
+});
+
+test('statement from 50% to below 80%', () => {
+  assert.match(statement(5, 5), /^Good progress!/);
+  assert.match(statement(7, 3), /^Good progress!/);
+});
+
+test('statement below 50%', () => {
+  assert.match(statement(4, 6), /^Every calculation/);
+  assert.match(statement(0, 1), /^Every calculation/);
+});
+
+test('finishes only after an answer', () => {
+  const running = startedGame();
+  assert.equal(L.finishSession(running), running);
+  const answered = answeredGame();
+  const finished = L.finishSession(answered);
+  assert.equal(finished.phase, 'finished');
+  assert.deepEqual(finished.answers, answered.answers);
+});
+
+test('restarts from zero', () => {
+  const game = L.startSession(seededRandom(4), 5000);
+  assert.equal(game.phase, 'running');
+  assert.equal(game.startedAt, 5000);
+  assert.deepEqual(game.answers, []);
+});

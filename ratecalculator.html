@@ -38,6 +38,16 @@ button { font: inherit; }
 .calculation .fraction-line { border-top: calc(2 * var(--u)) solid #fff; }
 .calculation .value { font-size: calc(30 * var(--u)); }
 .calculation .answer { display: inline-block; padding: 0 calc(24 * var(--u)); border: calc(4 * var(--u)) solid #a9d18e; }
+.results { display: grid; grid-template-columns: 3fr 2fr; gap: calc(40 * var(--u)); padding: calc(70 * var(--u)); font-size: calc(32 * var(--u)); }
+.results h1 { margin: 0 0 calc(30 * var(--u)); font-size: calc(56 * var(--u)); color: #92d051; }
+.results dl { display: grid; grid-template-columns: 1fr auto; margin: 0; }
+.results dt, .results dd { margin: 0; padding: calc(14 * var(--u)) 0; border-bottom: 1px solid #3a4148; }
+.results dd { text-align: right; font-weight: bold; }
+.results .statement { margin: calc(36 * var(--u)) 0 0; }
+.results .side { display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.results .awards { height: calc(480 * var(--u)); text-align: center; }
+.results .awards svg { height: calc(400 * var(--u)); }
+.results .restart { width: calc(260 * var(--u)); height: calc(110 * var(--u)); }
 </style>
 </head>
 <body>
@@ -94,6 +104,41 @@ button { font: inherit; }
   </section>
 </main>
 
+<main class="stage results" id="results-page" hidden>
+  <div>
+    <h1>Results</h1>
+    <dl>
+      <dt>Total calculations</dt><dd id="result-total"></dd>
+      <dt>Thereof correct</dt><dd id="result-correct"></dd>
+      <dt>Thereof incorrect</dt><dd id="result-incorrect"></dd>
+      <dt>Average calculation time</dt><dd id="result-average"></dd>
+      <dt>Average time for incorrect solutions</dt><dd id="result-average-incorrect"></dd>
+    </dl>
+    <p class="statement" id="result-statement"></p>
+  </div>
+  <div class="side">
+    <div class="awards">
+      <div id="award-cup" hidden>
+        <svg viewBox="0 0 200 200" role="img" aria-label="Cup">
+          <g fill="none" stroke="#d9a520" stroke-width="10"><path d="M55 45H25c0 40 15 55 40 58"/><path d="M145 45h30c0 40-15 55-40 58"/></g>
+          <path d="M50 25h100v45c0 40-20 60-50 60s-50-20-50-60z" fill="#ffc83d"/>
+          <path d="M92 128h16v30H92z" fill="#d9a520"/><path d="M65 158h70v20H65z" fill="#ffc83d"/>
+        </svg>
+        <div>Cup: no errors</div>
+      </div>
+      <div id="award-silver" hidden>
+        <svg viewBox="0 0 200 200" role="img" aria-label="Silver medal">
+          <path d="M60 10h30l20 60H85z" fill="#2f6e9e"/><path d="M140 10h-30L90 70h25z" fill="#4a90c2"/>
+          <circle cx="100" cy="125" r="58" fill="#c0c6cc"/><circle cx="100" cy="125" r="45" fill="none" stroke="#8d959d" stroke-width="4"/>
+          <path d="M100 92l10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3z" fill="#f2f4f6"/>
+        </svg>
+        <div>Silver medal</div>
+      </div>
+    </div>
+    <button type="button" class="action restart" id="restart">Restart</button>
+  </div>
+</main>
+
 <script id="logic">
 const RateLogic = (() => {
   'use strict';
@@ -135,6 +180,14 @@ const RateLogic = (() => {
     return { callsign, actualLevel, clearedLevel, verticalSpeed, exitLevel, secondsToXpt };
   }
 
+  function generateNextRound(random, previousRound) {
+    let round;
+    do {
+      round = generateRound(random);
+    } while (round.secondsToXpt === previousRound.secondsToXpt);
+    return round;
+  }
+
   const arrowFor = (round) => (round.clearedLevel > round.actualLevel ? '↑' : '↓');
   const distanceFor = (secondsToXpt) => Math.round(secondsToXpt * 73 / 600);
 
@@ -164,10 +217,54 @@ const RateLogic = (() => {
     return { ...game, phase: 'answered', answers: [...game.answers, answer] };
   }
 
+  function continueSession(game, random, now) {
+    if (game.phase !== 'answered') return game;
+    return newRound(generateNextRound(random, game.round), game.answers, now);
+  }
+
+  function finishSession(game) {
+    if (game.phase !== 'answered') return game;
+    return { ...game, phase: 'finished' };
+  }
+
+  function averageTime(answers) {
+    if (answers.length === 0) return null;
+    return answers.reduce((sum, answer) => sum + answer.timeMs, 0) / answers.length;
+  }
+
+  function summarise(answers) {
+    const incorrectAnswers = answers.filter((answer) => !answer.correct);
+    return {
+      total: answers.length,
+      correct: answers.length - incorrectAnswers.length,
+      incorrect: incorrectAnswers.length,
+      averageMs: averageTime(answers),
+      averageIncorrectMs: averageTime(incorrectAnswers),
+    };
+  }
+
+  function awardFor({ total, correct }) {
+    if (total < 10) return null;
+    if (correct === total) return 'cup';
+    return correct * 100 >= total * 80 ? 'silver' : null;
+  }
+
+  function statementFor(summary) {
+    const { total, correct } = summary;
+    const award = awardFor(summary);
+    if (award === 'cup') return 'Outstanding! Not a single error. The cup is yours.';
+    if (award === 'silver') return 'Great work! You earned the silver medal. The cup is within reach.';
+    if (correct === total) return 'No errors so far! Complete at least 10 calculations without an error to win the cup.';
+    if (correct * 100 >= total * 80) return 'Strong result! Complete at least 10 calculations to win an award.';
+    if (correct * 100 >= total * 50) return 'Good progress! Keep practising and the rates will come faster.';
+    return 'Every calculation makes you better. Use Show Calculation and try again!';
+  }
+
   return {
     RATES, CLEARED_LEVEL_OFFSETS, EXAMPLE_ROUND, clearedLevelFor, drawExitLevel, drawSecondsToXpt,
-    generateRound, arrowFor, distanceFor, calculateSolution, formatRate: twoDigits, formatTime,
-    formatDuration, formatExactRate, createGame, startSession, answerRound,
+    generateRound, generateNextRound, arrowFor, distanceFor, calculateSolution, formatRate: twoDigits, formatTime,
+    formatDuration, formatExactRate, createGame, startSession, answerRound, continueSession,
+    finishSession, summarise, awardFor, statementFor,
   };
 })();
 </script>
@@ -242,6 +339,7 @@ const RateLogic = (() => {
     byId('start').hidden = !firstRound;
     byId('start').disabled = game.phase !== 'idle';
     for (const id of ['feedback', 'time-used', 'show-calculation', 'continue', 'finish']) byId(id).hidden = firstRound;
+    for (const id of ['show-calculation', 'continue', 'finish']) byId(id).disabled = !answered;
     byId('calculation').hidden = true;
     const answer = answered ? game.answers.at(-1) : null;
     setText('feedback', answer ? (answer.correct ? 'Correct' : 'Incorrect') : '');
@@ -259,7 +357,24 @@ const RateLogic = (() => {
     byId('calculation').hidden = false;
   }
 
+  function showResults() {
+    const summary = RateLogic.summarise(game.answers);
+    const award = RateLogic.awardFor(summary);
+    setText('result-total', summary.total);
+    setText('result-correct', summary.correct);
+    setText('result-incorrect', summary.incorrect);
+    setText('result-average', RateLogic.formatDuration(summary.averageMs));
+    setText('result-average-incorrect', summary.averageIncorrectMs === null ? '–' : RateLogic.formatDuration(summary.averageIncorrectMs));
+    setText('result-statement', RateLogic.statementFor(summary));
+    byId('award-cup').hidden = award !== 'cup';
+    byId('award-silver').hidden = award !== 'silver';
+  }
+
   function render() {
+    const finished = game.phase === 'finished';
+    byId('radar-screen').hidden = finished;
+    byId('results-page').hidden = !finished;
+    if (finished) return showResults();
     showRound(game.round);
     showFeedback();
   }
@@ -282,6 +397,9 @@ const RateLogic = (() => {
   byId('scroll-down').addEventListener('click', () => scrollRates(1));
   byId('start').addEventListener('click', start);
   byId('show-calculation').addEventListener('click', showCalculation);
+  byId('continue').addEventListener('click', () => update(RateLogic.continueSession(game, Math.random, performance.now())));
+  byId('restart').addEventListener('click', start);
+  byId('finish').addEventListener('click', () => update(RateLogic.finishSession(game)));
 })();
 </script>
 </body>
