@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!-- ABOUTME: Ratecalculator, a standalone trainer for calculating rates of climb and descent. -->
+<!-- ABOUTME: Holds styles, markup, the DOM-free logic script and the display script in one file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratecalculator</title>
+<style>
+:root { --u: min(100vw / 1508, 100vh / 874); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #000; color: #fff; font-family: Calibri, Carlito, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+button { font: inherit; }
+.stage { position: relative; width: calc(1508 * var(--u)); height: calc(874 * var(--u)); margin: 0 auto; overflow: hidden; }
+.at { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); }
+.text { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); transform: translateY(-50%); line-height: 1; white-space: pre; }
+.rbl { font-size: calc(26 * var(--u)); }
+.label { font-size: calc(32 * var(--u)); color: #92d051; }
+.window { background: #404d40; border-top: calc(7 * var(--u)) solid #0d0d74; }
+.rate-frame { border: calc(3 * var(--u)) solid #0c100c; }
+.rate-list { overflow-y: scroll; scrollbar-width: none; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
+.rate-list.dragging { scroll-snap-type: none; }
+.rate { display: block; width: 100%; height: calc(100% / 7); padding: 0; border: 0; background: none; color: #02bf8c; font: bold calc(38 * var(--u)) "Courier New", Courier, monospace; scroll-snap-align: start; cursor: pointer; }
+.scroll-button, .scroll-thumb { padding: 0; background: #404d40; color: #02bf8c; border: calc(2 * var(--u)) solid; border-color: #8d9187 #20261f #20261f #8d9187; font-size: calc(30 * var(--u)); line-height: 1; }
+.scroll-thumb { cursor: grab; touch-action: none; }
+.scroll-thumb:active { cursor: grabbing; }
+.key { display: flex; align-items: center; justify-content: center; background: #00705c; color: #fff; border: calc(5 * var(--u)) solid; border-color: #8d9187 #273625 #273625 #8d9187; font: bold calc(34 * var(--u)) "Courier New", Courier, monospace; }
+</style>
+</head>
+<body>
+<main class="stage" id="radar-screen">
+  <span class="text" style="--x:132;--y:51;font-size:calc(18 * var(--u))">XPT</span>
+  <svg class="at" style="--x:0;--y:0;--w:592;--h:874" viewBox="0 0 592 874" aria-hidden="true">
+    <path d="M132 71l6 6-6 6-6-6z" fill="#fff"/>
+    <line x1="132" y1="82" x2="132" y2="674" stroke="#fff" stroke-width="3" stroke-dasharray="7 4"/>
+    <path d="M129 679l28 28-28 28-28-28z" fill="none" stroke="#92d051" stroke-width="2"/>
+    <g fill="#92d051"><circle cx="130" cy="756" r="10"/><circle cx="130" cy="790" r="10"/><circle cx="130" cy="824" r="10"/></g>
+  </svg>
+  <span class="text rbl" style="--x:216;--y:111">180°</span>
+  <span class="text rbl" style="--x:216;--y:147" id="distance"></span>
+  <span class="text rbl" style="--x:216;--y:183" id="time-to-xpt"></span>
+  <span class="text label" style="--x:218;--y:619" id="callsign"></span>
+  <span class="text label" style="--x:218;--y:665" id="actual-level"></span>
+  <span class="text label" style="--x:300;--y:665" id="arrow"></span>
+  <span class="text label" style="--x:339;--y:665" id="vertical-speed"></span>
+  <span class="text label" style="--x:396;--y:665">XPT</span>
+  <span class="text label" style="--x:472;--y:665" id="exit-level"></span>
+  <span class="text label" style="--x:213;--y:709" id="cleared-level"></span>
+
+  <div class="at window" style="--x:592;--y:22;--w:252;--h:673"></div>
+  <div class="at rate-frame" style="--x:638;--y:57;--w:159;--h:396"></div>
+  <div class="at rate-list" style="--x:641;--y:66;--w:86;--h:378" id="rate-list"></div>
+  <button type="button" class="at scroll-button" style="--x:727;--y:60;--w:67;--h:56" id="scroll-up" aria-label="Scroll up">▲</button>
+  <div class="at scroll-thumb" style="--x:727;--y:116;--w:67;--h:216" id="scroll-thumb"></div>
+  <button type="button" class="at scroll-button" style="--x:727;--y:394;--w:67;--h:56" id="scroll-down" aria-label="Scroll down">▼</button>
+  <div class="at key" style="--x:604;--y:485;--w:98;--h:73">-</div>
+  <div class="at key" style="--x:712;--y:485;--w:98;--h:73">+</div>
+  <div class="at key" style="--x:604;--y:625;--w:206;--h:70">LEVEL</div>
+</main>
+
+<script id="logic">
+const RateLogic = (() => {
+  'use strict';
+  const RATES = [5, 8, 10, 12, 15, 20, 25, 30, 35];
+  const CLEARED_LEVEL_OFFSETS = [-25, -30, -30, 25, 30];
+  const AIRLINES = ['KLM', 'AFR', 'BAW', 'SWR', 'EDW', 'OAW', 'UAE', 'UAL'];
+  const MIN_SECONDS = 402;
+  const MAX_SECONDS = 660;
+  const EXAMPLE_ROUND = {
+    callsign: 'AFR123', actualLevel: 229, clearedLevel: 260, verticalSpeed: 11, exitLevel: 300, secondsToXpt: 402,
+  };
+
+  const randomInt = (random, min, max) => min + Math.floor(random() * (max - min + 1));
+  const pick = (random, list) => list[randomInt(random, 0, list.length - 1)];
+  const roundToTen = (value) => Math.round(value / 10) * 10;
+
+  const clearedLevelFor = (actualLevel, offset) => roundToTen(actualLevel + offset);
+
+  function drawExitLevel(random, actualLevel, clearedLevel) {
+    return roundToTen(clearedLevel < actualLevel
+      ? randomInt(random, 120, clearedLevel - 10)
+      : randomInt(random, clearedLevel + 10, 330));
+  }
+
+  function drawSecondsToXpt(random, actualLevel, exitLevel) {
+    const levelDifference = Math.abs(exitLevel - actualLevel);
+    const seconds = Math.round(levelDifference * 100 * 60 / randomInt(random, 600, 2400));
+    if (seconds < MIN_SECONDS) return randomInt(random, MIN_SECONDS, MAX_SECONDS);
+    return Math.min(seconds, MAX_SECONDS);
+  }
+
+  function generateRound(random) {
+    const actualLevel = randomInt(random, 155, 245);
+    const clearedLevel = clearedLevelFor(actualLevel, pick(random, CLEARED_LEVEL_OFFSETS));
+    const verticalSpeed = randomInt(random, 11, 17);
+    const exitLevel = drawExitLevel(random, actualLevel, clearedLevel);
+    const secondsToXpt = drawSecondsToXpt(random, actualLevel, exitLevel);
+    const callsign = pick(random, AIRLINES) + randomInt(random, 100, 999);
+    return { callsign, actualLevel, clearedLevel, verticalSpeed, exitLevel, secondsToXpt };
+  }
+
+  const arrowFor = (round) => (round.clearedLevel > round.actualLevel ? '↑' : '↓');
+  const distanceFor = (secondsToXpt) => Math.round(secondsToXpt * 73 / 600);
+
+  function calculateSolution(round) {
+    const levels = Math.ceil(Math.abs(round.exitLevel - round.actualLevel) / 10);
+    const minutes = Math.floor(round.secondsToXpt / 60) - 1;
+    const rate = RATES.find((candidate) => candidate * minutes >= levels * 10);
+    return { levels, minutes, exactRate: levels / minutes, rate };
+  }
+
+  const twoDigits = (value) => String(value).padStart(2, '0');
+  const formatTime = (seconds) => `${twoDigits(Math.floor(seconds / 60))}:${twoDigits(seconds % 60)}`;
+
+  return {
+    RATES, CLEARED_LEVEL_OFFSETS, EXAMPLE_ROUND, clearedLevelFor, drawExitLevel, drawSecondsToXpt,
+    generateRound, arrowFor, distanceFor, calculateSolution, formatRate: twoDigits, formatTime,
+  };
+})();
+</script>
+<script id="display">
+(() => {
+  'use strict';
+  const VISIBLE_RATES = 7;
+  const STAGE_HEIGHT = 874;
+  const THUMB_TOP = 116;
+  const THUMB_TRAVEL = 62;
+  const byId = (id) => document.getElementById(id);
+  const setText = (id, text) => { byId(id).textContent = text; };
+  const rateList = byId('rate-list');
+  const scrollThumb = byId('scroll-thumb');
+
+  function showRound(round) {
+    setText('distance', RateLogic.distanceFor(round.secondsToXpt));
+    setText('time-to-xpt', RateLogic.formatTime(round.secondsToXpt));
+    setText('callsign', round.callsign);
+    setText('actual-level', round.actualLevel);
+    setText('arrow', RateLogic.arrowFor(round));
+    setText('vertical-speed', round.verticalSpeed);
+    setText('exit-level', round.exitLevel);
+    setText('cleared-level', `F ${round.clearedLevel / 10}`);
+  }
+
+  function buildRateList() {
+    for (const rate of [...RateLogic.RATES].reverse()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'rate';
+      button.textContent = RateLogic.formatRate(rate);
+      rateList.append(button);
+    }
+  }
+
+  const scrollRates = (rows) => rateList.scrollBy({ top: rows * rateList.clientHeight / VISIBLE_RATES });
+  const resetRateList = () => { rateList.scrollTop = rateList.scrollHeight; };
+
+  const scrollRange = () => rateList.scrollHeight - rateList.clientHeight;
+
+  function moveScrollThumb() {
+    scrollThumb.style.setProperty('--y', THUMB_TOP + THUMB_TRAVEL * rateList.scrollTop / scrollRange());
+  }
+
+  // Snapping is off while dragging, so the list follows the pointer; afterwards it settles on a whole row.
+  function startThumbDrag(event) {
+    if (event.button !== 0) return;
+    event.preventDefault(); // otherwise Safari selects the screen text during the drag
+    const startY = event.clientY;
+    const startScroll = rateList.scrollTop;
+    const travel = THUMB_TRAVEL * byId('radar-screen').clientHeight / STAGE_HEIGHT;
+    const drag = new AbortController();
+    const { signal } = drag;
+    const stopDrag = () => {
+      drag.abort();
+      rateList.classList.remove('dragging');
+    };
+    rateList.classList.add('dragging');
+    scrollThumb.setPointerCapture(event.pointerId);
+    scrollThumb.addEventListener('pointermove', (move) => {
+      rateList.scrollTop = startScroll + (move.clientY - startY) * scrollRange() / travel;
+    }, { signal });
+    scrollThumb.addEventListener('lostpointercapture', stopDrag, { signal });
+  }
+
+  buildRateList();
+  showRound(RateLogic.EXAMPLE_ROUND);
+  rateList.addEventListener('scroll', moveScrollThumb);
+  scrollThumb.addEventListener('pointerdown', startThumbDrag);
+  resetRateList();
+  byId('scroll-up').addEventListener('click', () => scrollRates(-1));
+  byId('scroll-down').addEventListener('click', () => scrollRates(1));
+})();
+</script>
+</body>
+</html>
