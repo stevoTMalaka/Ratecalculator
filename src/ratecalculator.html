@@ -55,16 +55,20 @@ button { font: inherit; }
 .calculation dt { color: var(--muted); }
 .calculation dd { margin: 0; white-space: pre; }
 .calculation .answer { font-size: calc(36 * var(--u)); font-weight: bold; }
-.results { display: grid; grid-template-columns: 3fr 2fr; gap: calc(40 * var(--u)); padding: calc(70 * var(--u)); font-size: calc(32 * var(--u)); }
-.results h1 { margin: 0 0 calc(30 * var(--u)); font-size: calc(56 * var(--u)); color: #92d051; }
-.results dl { display: grid; grid-template-columns: 1fr auto; margin: 0; }
-.results dt, .results dd { margin: 0; padding: calc(14 * var(--u)) 0; border-bottom: 1px solid #3a4148; }
-.results dd { text-align: right; font-weight: bold; }
-.results .statement { margin: calc(36 * var(--u)) 0 0; }
-.results .side { display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
-.results .awards { height: calc(480 * var(--u)); text-align: center; }
-.results .awards svg { height: calc(400 * var(--u)); }
-.results .restart { width: calc(260 * var(--u)); height: calc(110 * var(--u)); }
+.results { color: var(--text); font-size: calc(32 * var(--u)); }
+.results h1 { margin: 0; font-size: calc(48 * var(--u)); line-height: calc(60 * var(--u)); }
+.results dl, .results dd { margin: 0; }
+.results dt { color: var(--muted); }
+.results .figures { display: grid; grid-template-rows: 1fr auto auto; padding: 0 calc(36 * var(--u)); }
+.results .totals { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; text-align: center; }
+.results .totals dd { font-size: calc(110 * var(--u)); font-weight: bold; line-height: 1.1; }
+.results .average { display: flex; justify-content: space-between; padding: calc(22 * var(--u)) 0; border-top: calc(2 * var(--u)) solid var(--border); }
+.results .average dd { font-weight: bold; }
+.results .awards { display: flex; align-items: center; justify-content: center; padding: calc(24 * var(--u)); text-align: center; }
+.results .awards svg { height: calc(340 * var(--u)); }
+.results .awards p { margin: 0 0 calc(20 * var(--u)); color: var(--muted); font-size: calc(26 * var(--u)); }
+.results .awards .progress { color: var(--text); font-size: calc(44 * var(--u)); font-weight: bold; }
+.results .statement { display: flex; align-items: center; margin: 0; }
 </style>
 </head>
 <body>
@@ -118,38 +122,41 @@ button { font: inherit; }
 </main>
 
 <main class="stage results" id="results-page" hidden>
-  <div>
-    <h1>Results</h1>
-    <dl>
-      <dt>Total calculations</dt><dd id="result-total"></dd>
-      <dt>Thereof correct</dt><dd id="result-correct"></dd>
-      <dt>Thereof incorrect</dt><dd id="result-incorrect"></dd>
-      <dt>Average calculation time</dt><dd id="result-average"></dd>
-      <dt>Average time for incorrect solutions</dt><dd id="result-average-incorrect"></dd>
-    </dl>
-    <p class="statement" id="result-statement"></p>
-  </div>
-  <div class="side">
-    <div class="awards">
-      <div id="award-cup" hidden>
-        <svg viewBox="0 0 200 200" role="img" aria-label="Cup">
-          <g fill="none" stroke="#d9a520" stroke-width="10"><path d="M55 45H25c0 40 15 55 40 58"/><path d="M145 45h30c0 40-15 55-40 58"/></g>
-          <path d="M50 25h100v45c0 40-20 60-50 60s-50-20-50-60z" fill="#ffc83d"/>
-          <path d="M92 128h16v30H92z" fill="#d9a520"/><path d="M65 158h70v20H65z" fill="#ffc83d"/>
-        </svg>
-        <div>Cup: no errors</div>
-      </div>
-      <div id="award-silver" hidden>
-        <svg viewBox="0 0 200 200" role="img" aria-label="Silver medal">
-          <path d="M60 10h30l20 60H85z" fill="#2f6e9e"/><path d="M140 10h-30L90 70h25z" fill="#4a90c2"/>
-          <circle cx="100" cy="125" r="58" fill="#c0c6cc"/><circle cx="100" cy="125" r="45" fill="none" stroke="#8d959d" stroke-width="4"/>
-          <path d="M100 92l10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3z" fill="#f2f4f6"/>
-        </svg>
-        <div>Silver medal</div>
-      </div>
+  <h1 class="at" style="--x:70;--y:60;--w:800;--h:60">Results</h1>
+  <dl class="at panel figures" style="--x:70;--y:140;--w:800;--h:470">
+    <div class="totals">
+      <div><dt>Total</dt><dd id="result-total"></dd></div>
+      <div><dt>Correct</dt><dd id="result-correct"></dd></div>
+      <div><dt>Incorrect</dt><dd id="result-incorrect"></dd></div>
     </div>
-    <button type="button" class="action restart" id="restart">Restart</button>
+    <div class="average"><dt>Average calculation time</dt><dd id="result-average"></dd></div>
+    <div class="average"><dt>Average time, incorrect</dt><dd id="result-average-incorrect"></dd></div>
+  </dl>
+  <div class="at panel awards" style="--x:910;--y:140;--w:528;--h:470">
+    <div id="award-cup" hidden>
+      <svg viewBox="0 0 200 200" role="img" aria-label="Cup">
+        <g fill="none" stroke="#d9a520" stroke-width="10"><path d="M55 45H25c0 40 15 55 40 58"/><path d="M145 45h30c0 40-15 55-40 58"/></g>
+        <path d="M50 25h100v45c0 40-20 60-50 60s-50-20-50-60z" fill="#ffc83d"/>
+        <path d="M92 128h16v30H92z" fill="#d9a520"/><path d="M65 158h70v20H65z" fill="#ffc83d"/>
+      </svg>
+      <div>Cup: no errors</div>
+    </div>
+    <div id="award-silver" hidden>
+      <svg viewBox="0 0 200 200" role="img" aria-label="Silver medal">
+        <path d="M60 10h30l20 60H85z" fill="#2f6e9e"/><path d="M140 10h-30L90 70h25z" fill="#4a90c2"/>
+        <circle cx="100" cy="125" r="58" fill="#c0c6cc"/><circle cx="100" cy="125" r="45" fill="none" stroke="#8d959d" stroke-width="4"/>
+        <path d="M100 92l10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3z" fill="#f2f4f6"/>
+      </svg>
+      <div>Silver medal</div>
+    </div>
+    <div id="award-none" hidden>
+      <p class="progress" id="result-progress"></p>
+      <p>Cup: at least 10 calculations, no error</p>
+      <p>Silver medal: at least 10 calculations, at least 80% correct</p>
+    </div>
   </div>
+  <p class="at statement" style="--x:70;--y:640;--w:800;--h:110" id="result-statement"></p>
+  <button type="button" class="at action primary" style="--x:910;--y:640;--w:528;--h:110" id="restart">Restart</button>
 </main>
 
 <dialog class="panel confirm" id="confirm-start-over" aria-labelledby="confirm-text">
@@ -434,6 +441,8 @@ const RateLogic = (() => {
     setText('result-statement', RateLogic.statementFor(summary));
     byId('award-cup').hidden = award !== 'cup';
     byId('award-silver').hidden = award !== 'silver';
+    byId('award-none').hidden = award !== null;
+    setText('result-progress', RateLogic.awardProgress(summary));
   }
 
   function render() {
