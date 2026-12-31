@@ -150,3 +150,58 @@ test('example shows arrow, distance and time of the slide', () => {
   assert.equal(L.distanceFor(L.EXAMPLE_ROUND.secondsToXpt), 49);
   assert.equal(L.formatTime(L.EXAMPLE_ROUND.secondsToXpt), '06:42');
 });
+
+const startedGame = () => L.startSession(seededRandom(3), 1000);
+const wrongRate = (game) => L.RATES.find((rate) => rate !== game.solution.rate);
+
+test('shows the example before a session', () => {
+  assert.deepEqual(L.createGame(), { phase: 'idle', round: L.EXAMPLE_ROUND, answers: [] });
+});
+
+test('starts a session', () => {
+  const game = startedGame();
+  assert.equal(game.phase, 'running');
+  assert.equal(game.startedAt, 1000);
+  assert.deepEqual(game.answers, []);
+  assert.deepEqual(game.round, L.generateRound(seededRandom(3)));
+  assert.deepEqual(game.solution, L.calculateSolution(game.round));
+});
+
+test('ignores a rate before the start', () => {
+  const game = L.createGame();
+  assert.equal(L.answerRound(game, 8, 5), game);
+});
+
+test('records a correct answer', () => {
+  const game = startedGame();
+  const answered = L.answerRound(game, game.solution.rate, 8500);
+  assert.equal(answered.phase, 'answered');
+  assert.deepEqual(answered.answers, [{ rate: game.solution.rate, correct: true, timeMs: 7500 }]);
+});
+
+test('records an incorrect answer', () => {
+  const game = startedGame();
+  const rate = wrongRate(game);
+  const answered = L.answerRound(game, rate, 8500);
+  assert.equal(answered.phase, 'answered');
+  assert.deepEqual(answered.answers, [{ rate, correct: false, timeMs: 7500 }]);
+});
+
+test('ignores a second rate click', () => {
+  const game = startedGame();
+  const answered = L.answerRound(game, wrongRate(game), 8500);
+  assert.equal(L.answerRound(answered, game.solution.rate, 9000), answered);
+});
+
+test('formats the time used', () => {
+  assert.deepEqual([7499, 7500, 59600, 6000000].map(L.formatDuration), ['00:07', '00:08', '01:00', '100:00']);
+});
+
+test('shows the exact rate without trailing zeros', () => {
+  assert.equal(L.formatExactRate(4 / 5), '0.8');
+  assert.equal(L.formatExactRate(14 / 7), '2');
+});
+
+test('limits the exact rate to two decimals', () => {
+  assert.equal(L.formatExactRate(4 / 7), '0.57');
+});
