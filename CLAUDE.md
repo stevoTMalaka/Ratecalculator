@@ -6,11 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Ratecalculator** is a gamified part-task trainer for calculating **Rate of Climb / Rate of Descent (ROC/ROD)**. It shows a simplified radar screen with randomised figures; the user works out the required rate and left-clicks it in the rate list. The app counts correct and incorrect answers and measures answer time.
 
-**Deliverable**: one standalone HTML file that runs by opening it in a browser. No server, no backend, no installation, no network access at runtime: all CSS, JavaScript and images are embedded in the file.
+**Deliverable**: `src/ratecalculator.html`, one standalone HTML file that runs by opening it in a browser. No server, no backend, no installation, no network access at runtime: all CSS, JavaScript and images are embedded in the file.
 
 ### Source Material (`docs/ProjectDescription/`)
 
 These files are the specification. Consult the relevant one before implementing; do not rely on the summary below alone.
+
+These files are gitignored and exist only locally. The GitHub repo is public: never commit them.
 
 | File | Content |
 |---|---|
@@ -35,6 +37,8 @@ These files are the specification. Consult the relevant one before implementing;
 4. Correct answer: exact rate x 10, **rounded up** to the next available rate (`R5`)
 
 Rates in the Excel table (`AE35:AE47`): 55, 50, 45, 40, 35, 30, 25, 20, 15, 12, 10, 8, 5.
+
+The app deliberately deviates from Excel: rates stop at 35 (ADR 0001), 06:42 comes up less often (ADR 0002), cleared-level offset 0 is removed (ADR 0003).
 
 Example: FL168 to FL130 with 06:42 to XPT: 4 levels / 5 minutes = 0.8, so the answer is `08`.
 
@@ -146,6 +150,8 @@ Follow "Investigation & Problem-Solving Discipline" below. When a bug turns out 
 - Test output MUST be pristine (no unexpected errors)
 - Tests must comprehensively cover functionality
 - Check calculation results against the Excel formulas, including rounding boundaries
+- Run `node --test` from the repo root (no dependencies to install)
+- `tests/logic.test.js` extracts `<script id="logic">` from the HTML file by path and regex: keep that tag exactly as it is, and update the path if the file moves
 
 ### Investigation & Problem-Solving Discipline
 
