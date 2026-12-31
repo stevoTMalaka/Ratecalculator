@@ -61,25 +61,28 @@ Get approval for the table. This approval covers the GitHub changes in step 5.
 
 ## 5. Write to GitHub
 
-1. New epic: `gh issue create --title "<title>" --label "type:epic" --body-file <file>`. Note the number
+1. New epic: `gh issue create --title "<title>" --label "type:epic" --label "status:ready-for-planning" --body-file <file>`. Note the number
 2. Each new task: `gh issue create --title "<title>" --label "type:task" --label "status:ready-for-planning" --body-file <file>`, with this body:
 
    ```markdown
    ## Description
    [What has to be done]
 
-   **Parent Epic**: #<EpicNo>
-   **Depends on**: #<TaskNo> or none
+   **Parent Epic:** #<EpicNo>
 
    ## Acceptance Criteria
    - [ ] [Testable]
 
    ## Technical Requirements
    - [Constraints, with the source: file and cell, slide or ADR]
+
+   ## Dependencies
+   - Depends on: #<TaskNo> or none
+   - Blocks: #<TaskNo> or none
    ```
 
 3. Rename existing tasks where approved: `gh issue edit <N> --title "<title>"`
-4. Update the epic with `gh issue edit <EpicNo> --body-file <file>`: child tasks in `T<n>` order as `- [ ] #<TaskNo>`
+4. Update the epic with `gh issue edit <EpicNo> --body-file <file>`: child tasks in `T<n>` order as `- #<TaskNo>: <title>`
 
 ## Done
 

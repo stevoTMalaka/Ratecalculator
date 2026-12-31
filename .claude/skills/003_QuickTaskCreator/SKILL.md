@@ -34,13 +34,17 @@ Write the body to a temporary file outside the repo (scratchpad directory):
 ## Description
 [Description from step 2]
 
-**Parent Epic**: #<EpicNo>   <- omit the line if there is none
+**Parent Epic:** #<EpicNo>   <- omit the line if there is none
 
 ## Acceptance Criteria
 - [ ] To be defined during planning
 
 ## Technical Requirements
 - To be defined during planning
+
+## Dependencies
+- Depends on: none
+- Blocks: none
 
 _Created via /003_QuickTaskCreator during work on another task._
 ```
@@ -51,7 +55,7 @@ gh issue create --title "<title>" --label "type:task" --label "status:ready-for-
 
 If a label is missing in the repo, create it with `gh label create`.
 
-With a parent epic, add `- [ ] #<new issue>` to the "Child Tasks" section of the epic body (`gh issue view`, then `gh issue edit --body-file`).
+With a parent epic, add `- #<new issue>: <title>` to the "Child Tasks" section of the epic body (`gh issue view`, then `gh issue edit --body-file`).
 
 ## 4. Report and return
 
