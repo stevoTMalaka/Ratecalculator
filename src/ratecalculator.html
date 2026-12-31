@@ -7,7 +7,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ratecalculator</title>
 <style>
-:root { --u: min(100vw / 1508, 100vh / 874); }
+:root {
+  --u: min(100vw / 1508, 100vh / 874);
+  --panel: #1e2630; --field: #161c24; --border: #3b4754; --text: #e6ebf0; --muted: #9aa7b5;
+  --accent: #2f6fb5; --correct: #7ddc7d; --incorrect: #ff8a80;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: #000; color: #fff; font-family: Calibri, Carlito, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
@@ -26,18 +30,17 @@ button { font: inherit; }
 .scroll-thumb { cursor: grab; touch-action: none; }
 .scroll-thumb:active { cursor: grabbing; }
 .key { display: flex; align-items: center; justify-content: center; background: #00705c; color: #fff; border: calc(5 * var(--u)) solid; border-color: #8d9187 #273625 #273625 #8d9187; font: bold calc(34 * var(--u)) "Courier New", Courier, monospace; }
-.action { border: 0; background: #156082; color: #fff; font-size: calc(26 * var(--u)); cursor: pointer; }
-.action:disabled { background: #4a4f55; color: #9aa0a6; cursor: default; }
-.field { display: flex; align-items: center; justify-content: center; background: #262b30; border: calc(2 * var(--u)) solid #6b737b; font-size: calc(32 * var(--u)); }
-.correct { color: #7ddc7d; }
-.incorrect { color: #ff8a80; }
-.calculation { display: grid; grid-template-columns: 1.2fr 1.1fr 1.3fr; align-items: center; gap: calc(16 * var(--u)); padding: calc(10 * var(--u)); border: calc(3 * var(--u)) solid #e97132; font-size: calc(22 * var(--u)); }
-.calculation p { margin: 0; }
-.calculation .levels { color: #8faadc; }
-.calculation .minutes { color: #a9d18e; }
-.calculation .fraction-line { border-top: calc(2 * var(--u)) solid #fff; }
-.calculation .value { font-size: calc(30 * var(--u)); }
-.calculation .answer { display: inline-block; padding: 0 calc(24 * var(--u)); border: calc(4 * var(--u)) solid #a9d18e; }
+.panel { background: var(--panel); border: calc(2 * var(--u)) solid var(--border); border-radius: calc(8 * var(--u)); }
+.action { padding: 0; background: var(--border); color: var(--text); border: calc(2 * var(--u)) solid var(--border); border-radius: calc(6 * var(--u)); font-size: calc(26 * var(--u)); line-height: 1.15; cursor: pointer; }
+.action.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: bold; }
+.action:disabled { background: var(--panel); border-color: var(--border); color: var(--muted); cursor: default; }
+.field { display: flex; align-items: center; justify-content: center; background: var(--field); color: var(--text); border: calc(2 * var(--u)) solid var(--border); border-radius: calc(6 * var(--u)); font-size: calc(32 * var(--u)); }
+.field.correct { color: var(--correct); }
+.field.incorrect { color: var(--incorrect); }
+.calculation { display: grid; grid-template-columns: 1fr 1fr; align-items: center; margin: 0; padding: calc(8 * var(--u)) calc(24 * var(--u)); background: var(--field); color: var(--text); border: calc(2 * var(--u)) solid var(--border); border-radius: calc(6 * var(--u)); font-size: calc(26 * var(--u)); }
+.calculation dt { color: var(--muted); }
+.calculation dd { margin: 0; white-space: pre; }
+.calculation .answer { font-size: calc(36 * var(--u)); font-weight: bold; }
 .results { display: grid; grid-template-columns: 3fr 2fr; gap: calc(40 * var(--u)); padding: calc(70 * var(--u)); font-size: calc(32 * var(--u)); }
 .results h1 { margin: 0 0 calc(30 * var(--u)); font-size: calc(56 * var(--u)); color: #92d051; }
 .results dl { display: grid; grid-template-columns: 1fr auto; margin: 0; }
@@ -80,28 +83,19 @@ button { font: inherit; }
   <div class="at key" style="--x:712;--y:485;--w:98;--h:73">+</div>
   <div class="at key" style="--x:604;--y:625;--w:206;--h:70">LEVEL</div>
 
-  <button type="button" class="at action" style="--x:929;--y:32;--w:495;--h:123" id="start">Start Session</button>
-  <div class="at field" style="--x:929;--y:62;--w:325;--h:123" id="feedback" role="status" hidden></div>
-  <div class="at field" style="--x:1274;--y:62;--w:205;--h:123" id="time-used" hidden></div>
-  <button type="button" class="at action" style="--x:929;--y:232;--w:205;--h:123" id="show-calculation" hidden>Show Calculation</button>
-  <button type="button" class="at action" style="--x:1151;--y:232;--w:205;--h:123" id="continue" hidden>Continue</button>
-  <button type="button" class="at action" style="--x:1363;--y:232;--w:136;--h:123" id="finish" hidden>Finish</button>
-  <section class="at calculation" style="--x:877;--y:436;--w:618;--h:190" id="calculation" hidden>
-    <div>
-      <p class="levels">Levels</p>
-      <p class="levels value" id="calculation-levels"></p>
-      <p class="minutes fraction-line">Time (rounded down) - 1</p>
-      <p class="minutes value" id="calculation-minutes"></p>
-    </div>
-    <div>
-      <p>Rate exact (<span class="levels">lvls</span> / <span class="minutes">time</span>)</p>
-      <p class="value" id="calculation-exact-rate"></p>
-    </div>
-    <div>
-      <p>Next available rate in system</p>
-      <p class="value"><span class="answer" id="calculation-rate"></span></p>
-    </div>
-  </section>
+  <div class="at panel" style="--x:868;--y:22;--w:624;--h:673"></div>
+  <button type="button" class="at action primary" style="--x:892;--y:126;--w:576;--h:100" id="start">Start Session</button>
+  <div class="at field" style="--x:892;--y:126;--w:279;--h:100" id="feedback" role="status" hidden></div>
+  <div class="at field" style="--x:1189;--y:126;--w:279;--h:100" id="time-used" hidden></div>
+  <button type="button" class="at action" style="--x:892;--y:244;--w:180;--h:100" id="show-calculation" hidden>Show Calculation</button>
+  <button type="button" class="at action primary" style="--x:1090;--y:244;--w:180;--h:100" id="continue" hidden>Continue</button>
+  <button type="button" class="at action" style="--x:1288;--y:244;--w:180;--h:100" id="finish" hidden>Finish</button>
+  <dl class="at calculation" style="--x:892;--y:362;--w:576;--h:309" id="calculation" hidden>
+    <dt>Levels</dt><dd id="calculation-levels"></dd>
+    <dt>Minutes</dt><dd id="calculation-minutes"></dd>
+    <dt>Exact rate</dt><dd id="calculation-exact-rate"></dd>
+    <dt>Next available rate</dt><dd class="answer" id="calculation-rate"></dd>
+  </dl>
 </main>
 
 <main class="stage results" id="results-page" hidden>
@@ -351,8 +345,8 @@ const RateLogic = (() => {
   function showCalculation() {
     const { levels, minutes, exactRate, rate } = game.solution;
     setText('calculation-levels', levels);
-    setText('calculation-minutes', minutes);
-    setText('calculation-exact-rate', RateLogic.formatExactRate(exactRate));
+    setText('calculation-minutes', `${minutes}   (${minutes + 1} - 1)`);
+    setText('calculation-exact-rate', `${levels} / ${minutes} = ${RateLogic.formatExactRate(exactRate)}`);
     setText('calculation-rate', RateLogic.formatRate(rate));
     byId('calculation').hidden = false;
   }
