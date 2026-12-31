@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'ratecalculator.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'ratecalculator.html'), 'utf8');
 const source = html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 const L = new Function(`${source}\nreturn RateLogic;`)();
 
