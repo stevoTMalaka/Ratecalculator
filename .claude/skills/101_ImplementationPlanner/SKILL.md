@@ -1,6 +1,6 @@
 ---
 description: Use when Stefan wants implementation plans for one or more task issues before coding starts
-allowed-tools: Bash(gh issue:*), Bash(gh label:*)
+allowed-tools: Bash(gh issue:*), Bash(gh label:*), mcp__microsoft-learn__microsoft_docs_search, mcp__microsoft-learn__microsoft_docs_fetch, mcp__microsoft-learn__microsoft_code_sample_search
 disable-model-invocation: true
 argument-hint: <issue numbers, e.g. 12 13>
 ---
@@ -26,6 +26,9 @@ For each task: `gh issue view <N> --json number,title,state,labels,body,comments
 - `docs/ADR/`. Where it differs from the project description, the ADR applies
 - Existing code the task touches, and functions to reuse
 - Documentation lookups as described in CLAUDE.md "MCP Tool Usage"
+- The Microsoft Learn MCP (`microsoft_docs_search`, then `microsoft_docs_fetch` for the full page) when the task is complex (e.g. ports Excel formulas, or spans several functions or screens) or when you are not sure how to implement a feature
+
+**Never guess.** Every technical claim in a plan comes from a source you opened: project file, existing code or documentation. Name the documentation source (URL) in the plan step that relies on it. If no source settles a point, present it to Stefan as an open question.
 
 Ask Stefan about contradictions and gaps. If the task description itself needs changing, propose the change and get permission first.
 
