@@ -389,13 +389,34 @@ test('statement below 50%', () => {
   assert.match(statement(0, 1), /^Every calculation/);
 });
 
-test('finishes only after an answer', () => {
+test('does not finish without an answer', () => {
+  const idle = L.createGame();
+  assert.equal(L.finishSession(idle), idle);
   const running = startedGame();
   assert.equal(L.finishSession(running), running);
+});
+
+test('finishes after an answer', () => {
   const answered = answeredGame();
   const finished = L.finishSession(answered);
   assert.equal(finished.phase, 'finished');
   assert.deepEqual(finished.answers, answered.answers);
+});
+
+test('finishes while calculating and drops the open round', () => {
+  const answered = answeredGame();
+  const running = L.continueSession(answered, seededRandom(3), 20000);
+  const finished = L.finishSession(running);
+  assert.equal(finished.phase, 'finished');
+  assert.deepEqual(finished.answers, answered.answers);
+  assert.deepEqual(L.summarise(finished.answers), {
+    total: 1, correct: 1, incorrect: 0, averageMs: 7500, averageIncorrectMs: null,
+  });
+});
+
+test('ignores a second Finish', () => {
+  const finished = L.finishSession(answeredGame());
+  assert.equal(L.finishSession(finished), finished);
 });
 
 test('restarts from zero', () => {

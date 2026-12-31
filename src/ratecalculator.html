@@ -10,7 +10,8 @@
 :root {
   --u: min(100vw / 1508, 100vh / 874);
   --panel: #1e2630; --field: #161c24; --border: #3b4754; --text: #e6ebf0; --muted: #9aa7b5;
-  --accent: #2f6fb5; --correct: #7ddc7d; --incorrect: #ff8a80;
+  --accent: #436692; --correct: #7ddc7d; --incorrect: #ff8a80;
+  --button: #34475e; --button-hover: #3f5570; --accent-hover: #4e74a4;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -36,8 +37,10 @@ button { font: inherit; }
 .scroll-thumb:active { cursor: grabbing; }
 .key { display: flex; align-items: center; justify-content: center; background: #00705c; color: #fff; border: calc(5 * var(--u)) solid; border-color: #8d9187 #273625 #273625 #8d9187; font: bold calc(34 * var(--u)) "Courier New", Courier, monospace; }
 .panel { background: var(--panel); border: calc(2 * var(--u)) solid var(--border); border-radius: calc(8 * var(--u)); }
-.action { padding: 0; background: var(--border); color: var(--text); border: calc(2 * var(--u)) solid var(--border); border-radius: calc(6 * var(--u)); font-size: calc(26 * var(--u)); line-height: 1.15; cursor: pointer; }
-.action.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: bold; }
+.action { padding: 0; background: var(--button); color: var(--text); border: calc(2 * var(--u)) solid var(--button); border-radius: calc(6 * var(--u)); font-size: calc(26 * var(--u)); line-height: 1.15; cursor: pointer; }
+.action.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.action:enabled:hover { background: var(--button-hover); border-color: var(--button-hover); }
+.action.primary:enabled:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .action:disabled { background: var(--panel); border-color: var(--border); color: var(--muted); cursor: default; }
 .session { color: var(--text); font-size: calc(22 * var(--u)); line-height: calc(32 * var(--u)); }
 .session .counts { display: grid; grid-template-columns: calc(110 * var(--u)) calc(135 * var(--u)) 1fr; }
@@ -110,8 +113,8 @@ button { font: inherit; }
   <button type="button" class="at action primary" style="--x:892;--y:126;--w:576;--h:100" id="start">Start Session</button>
   <div class="at field" style="--x:892;--y:126;--w:279;--h:100" id="feedback" role="status" hidden></div>
   <div class="at field" style="--x:1189;--y:126;--w:279;--h:100" id="time-used" hidden></div>
-  <button type="button" class="at action" style="--x:892;--y:244;--w:180;--h:100" id="show-calculation" hidden>Show Calculation</button>
-  <button type="button" class="at action primary" style="--x:1090;--y:244;--w:180;--h:100" id="continue" hidden>Continue</button>
+  <button type="button" class="at action primary" style="--x:892;--y:244;--w:180;--h:100" id="continue" hidden>Continue</button>
+  <button type="button" class="at action" style="--x:1090;--y:244;--w:180;--h:100" id="show-calculation" hidden>Show Calculation</button>
   <button type="button" class="at action" style="--x:1288;--y:244;--w:180;--h:100" id="finish" hidden>Finish</button>
   <dl class="at calculation" style="--x:892;--y:362;--w:576;--h:309" id="calculation" hidden>
     <dt>Levels</dt><dd id="calculation-levels"></dd>
@@ -259,7 +262,7 @@ const RateLogic = (() => {
   }
 
   function finishSession(game) {
-    if (game.phase !== 'answered') return game;
+    if (game.phase === 'finished' || game.answers.length === 0) return game;
     return { ...game, phase: 'finished' };
   }
 
@@ -410,7 +413,7 @@ const RateLogic = (() => {
     byId('start').hidden = !firstRound;
     byId('start').disabled = game.phase !== 'idle';
     for (const id of ['feedback', 'time-used', 'show-calculation', 'continue', 'finish']) byId(id).hidden = firstRound;
-    for (const id of ['show-calculation', 'continue', 'finish']) byId(id).disabled = !answered;
+    for (const id of ['show-calculation', 'continue']) byId(id).disabled = !answered;
     byId('calculation').hidden = true;
     const answer = answered ? game.answers.at(-1) : null;
     setText('feedback', answer ? (answer.correct ? 'Correct' : 'Incorrect') : '');
