@@ -25,7 +25,12 @@ button { font: inherit; }
 .rate-frame { border: calc(3 * var(--u)) solid #0c100c; }
 .rate-list { overflow-y: scroll; scrollbar-width: none; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
 .rate-list.dragging { scroll-snap-type: none; }
-.rate { display: block; width: 100%; height: calc(100% / 7); padding: 0; border: 0; background: none; color: #02bf8c; font: bold calc(38 * var(--u)) "Courier New", Courier, monospace; scroll-snap-align: start; cursor: pointer; }
+.rate { position: relative; display: block; width: 100%; height: calc(100% / 7); padding: 0; border: 0; background: none; color: #02bf8c; font: bold calc(38 * var(--u)) "Courier New", Courier, monospace; scroll-snap-align: start; cursor: pointer; }
+.rate.correct { background: var(--correct); color: var(--panel); }
+.rate.incorrect { background: var(--incorrect); color: var(--panel); }
+.rate.correct::before, .rate.incorrect::before { position: absolute; left: calc(3 * var(--u)); top: 50%; transform: translateY(-50%); font-size: calc(20 * var(--u)); line-height: 1; }
+.rate.correct::before { content: "✓"; }
+.rate.incorrect::before { content: "✗"; }
 .scroll-button, .scroll-thumb { padding: 0; background: #404d40; color: #02bf8c; border: calc(2 * var(--u)) solid; border-color: #8d9187 #20261f #20261f #8d9187; font-size: calc(30 * var(--u)); line-height: 1; }
 .scroll-thumb { cursor: grab; touch-action: none; }
 .scroll-thumb:active { cursor: grabbing; }
@@ -211,6 +216,13 @@ const RateLogic = (() => {
     return { ...game, phase: 'answered', answers: [...game.answers, answer] };
   }
 
+  function markFor(game, rate, solutionShown) {
+    if (game.phase !== 'answered') return null;
+    const answer = game.answers.at(-1);
+    if (rate === answer.rate) return answer.correct ? 'correct' : 'incorrect';
+    return solutionShown && rate === game.solution.rate ? 'correct' : null;
+  }
+
   function continueSession(game, random, now) {
     if (game.phase !== 'answered') return game;
     return newRound(generateNextRound(random, game.round), game.answers, now);
@@ -257,8 +269,8 @@ const RateLogic = (() => {
   return {
     RATES, CLEARED_LEVEL_OFFSETS, EXAMPLE_ROUND, clearedLevelFor, drawExitLevel, drawSecondsToXpt,
     generateRound, generateNextRound, arrowFor, distanceFor, calculateSolution, formatRate: twoDigits, formatTime,
-    formatDuration, formatExactRate, createGame, startSession, answerRound, continueSession,
-    finishSession, summarise, awardFor, statementFor,
+    formatDuration, formatExactRate, createGame, startSession, answerRound, markFor,
+    continueSession, finishSession, summarise, awardFor, statementFor,
   };
 })();
 </script>
@@ -273,6 +285,7 @@ const RateLogic = (() => {
   const setText = (id, text) => { byId(id).textContent = text; };
   const rateList = byId('rate-list');
   const scrollThumb = byId('scroll-thumb');
+  const rateButtons = new Map();
   let game = RateLogic.createGame();
 
   function showRound(round) {
@@ -293,6 +306,7 @@ const RateLogic = (() => {
       button.className = 'rate';
       button.textContent = RateLogic.formatRate(rate);
       button.addEventListener('click', () => update(RateLogic.answerRound(game, rate, performance.now())));
+      rateButtons.set(rate, button);
       rateList.append(button);
     }
   }
@@ -327,6 +341,20 @@ const RateLogic = (() => {
     scrollThumb.addEventListener('lostpointercapture', stopDrag, { signal });
   }
 
+  function showMarks(solutionShown) {
+    for (const [rate, button] of rateButtons) {
+      const mark = RateLogic.markFor(game, rate, solutionShown);
+      button.classList.toggle('correct', mark === 'correct');
+      button.classList.toggle('incorrect', mark === 'incorrect');
+    }
+  }
+
+  function scrollToRate(rate) {
+    const { offsetTop, offsetHeight } = rateButtons.get(rate);
+    const lowestScroll = offsetTop + offsetHeight - rateList.clientHeight;
+    rateList.scrollTop = Math.min(offsetTop, Math.max(lowestScroll, rateList.scrollTop));
+  }
+
   function showFeedback() {
     const answered = game.phase === 'answered';
     const firstRound = game.answers.length === 0;
@@ -349,6 +377,8 @@ const RateLogic = (() => {
     setText('calculation-exact-rate', `${levels} / ${minutes} = ${RateLogic.formatExactRate(exactRate)}`);
     setText('calculation-rate', RateLogic.formatRate(rate));
     byId('calculation').hidden = false;
+    showMarks(true);
+    scrollToRate(rate);
   }
 
   function showResults() {
@@ -371,6 +401,7 @@ const RateLogic = (() => {
     if (finished) return showResults();
     showRound(game.round);
     showFeedback();
+    showMarks(false);
   }
 
   function update(nextGame) {

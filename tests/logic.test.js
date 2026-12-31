@@ -211,6 +211,33 @@ const answeredGame = () => {
   return L.answerRound(game, game.solution.rate, 8500);
 };
 
+const marks = (game, solutionShown) => Object.fromEntries(L.RATES
+  .map((rate) => [rate, L.markFor(game, rate, solutionShown)])
+  .filter(([, mark]) => mark !== null));
+
+test('marks nothing before an answer', () => {
+  assert.deepEqual(marks(L.createGame(), false), {});
+  assert.deepEqual(marks(startedGame(), true), {});
+});
+
+test('marks a correct click', () => {
+  const game = answeredGame();
+  assert.deepEqual(marks(game, false), { [game.solution.rate]: 'correct' });
+  assert.deepEqual(marks(game, true), { [game.solution.rate]: 'correct' });
+});
+
+test('marks only the wrong click until the solution is shown', () => {
+  const started = startedGame();
+  const rate = wrongRate(started);
+  const game = L.answerRound(started, rate, 8500);
+  assert.deepEqual(marks(game, false), { [rate]: 'incorrect' });
+  assert.deepEqual(marks(game, true), { [rate]: 'incorrect', [game.solution.rate]: 'correct' });
+});
+
+test('removes the marks in the next round', () => {
+  assert.deepEqual(marks(L.continueSession(answeredGame(), seededRandom(3), 20000), true), {});
+});
+
 test('draws again when the time repeats', () => {
   const random = sequence(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0);
   assert.equal(L.generateNextRound(random, { secondsToXpt: 402 }).secondsToXpt, 531);
