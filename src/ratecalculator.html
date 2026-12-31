@@ -39,6 +39,9 @@ button { font: inherit; }
 .action { padding: 0; background: var(--border); color: var(--text); border: calc(2 * var(--u)) solid var(--border); border-radius: calc(6 * var(--u)); font-size: calc(26 * var(--u)); line-height: 1.15; cursor: pointer; }
 .action.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: bold; }
 .action:disabled { background: var(--panel); border-color: var(--border); color: var(--muted); cursor: default; }
+.session { color: var(--text); font-size: calc(22 * var(--u)); line-height: calc(32 * var(--u)); }
+.session .counts { display: grid; grid-template-columns: calc(110 * var(--u)) calc(135 * var(--u)) 1fr; }
+.session .progress { color: var(--muted); }
 .field { display: flex; align-items: center; justify-content: center; background: var(--field); color: var(--text); border: calc(2 * var(--u)) solid var(--border); border-radius: calc(6 * var(--u)); font-size: calc(32 * var(--u)); }
 .field.correct { color: var(--correct); }
 .field.incorrect { color: var(--incorrect); }
@@ -89,6 +92,10 @@ button { font: inherit; }
   <div class="at key" style="--x:604;--y:625;--w:206;--h:70">LEVEL</div>
 
   <div class="at panel" style="--x:868;--y:22;--w:624;--h:673"></div>
+  <div class="at session" style="--x:892;--y:44;--w:576;--h:64" id="session" hidden>
+    <div class="counts"><span id="count-done"></span><span id="count-correct"></span><span id="count-incorrect"></span></div>
+    <div class="progress" id="award-progress"></div>
+  </div>
   <button type="button" class="at action primary" style="--x:892;--y:126;--w:576;--h:100" id="start">Start Session</button>
   <div class="at field" style="--x:892;--y:126;--w:279;--h:100" id="feedback" role="status" hidden></div>
   <div class="at field" style="--x:1189;--y:126;--w:279;--h:100" id="time-used" hidden></div>
@@ -146,6 +153,7 @@ const RateLogic = (() => {
   const AIRLINES = ['KLM', 'AFR', 'BAW', 'SWR', 'EDW', 'OAW', 'UAE', 'UAL'];
   const MIN_SECONDS = 402;
   const MAX_SECONDS = 660;
+  const MIN_ANSWERS = 10;
   const EXAMPLE_ROUND = {
     callsign: 'AFR123', actualLevel: 229, clearedLevel: 260, verticalSpeed: 11, exitLevel: 300, secondsToXpt: 402,
   };
@@ -250,9 +258,18 @@ const RateLogic = (() => {
   }
 
   function awardFor({ total, correct }) {
-    if (total < 10) return null;
+    if (total < MIN_ANSWERS) return null;
     if (correct === total) return 'cup';
     return correct * 100 >= total * 80 ? 'silver' : null;
+  }
+
+  function awardProgress(summary) {
+    const { total, incorrect } = summary;
+    const award = awardFor(summary);
+    if (award === 'cup') return 'Cup level reached';
+    if (award === 'silver') return 'Silver level reached';
+    if (incorrect === 0) return `${total} of ${MIN_ANSWERS} for the cup`;
+    return `${total} of ${Math.max(MIN_ANSWERS, 5 * incorrect)} for silver`;
   }
 
   function statementFor(summary) {
@@ -270,7 +287,7 @@ const RateLogic = (() => {
     RATES, CLEARED_LEVEL_OFFSETS, EXAMPLE_ROUND, clearedLevelFor, drawExitLevel, drawSecondsToXpt,
     generateRound, generateNextRound, arrowFor, distanceFor, calculateSolution, formatRate: twoDigits, formatTime,
     formatDuration, formatExactRate, createGame, startSession, answerRound, markFor,
-    continueSession, finishSession, summarise, awardFor, statementFor,
+    continueSession, finishSession, summarise, awardFor, awardProgress, statementFor,
   };
 })();
 </script>
@@ -355,6 +372,15 @@ const RateLogic = (() => {
     rateList.scrollTop = Math.min(offsetTop, Math.max(lowestScroll, rateList.scrollTop));
   }
 
+  function showSession() {
+    const summary = RateLogic.summarise(game.answers);
+    byId('session').hidden = game.phase === 'idle';
+    setText('count-done', `${summary.total} done`);
+    setText('count-correct', `${summary.correct} correct`);
+    setText('count-incorrect', `${summary.incorrect} incorrect`);
+    setText('award-progress', RateLogic.awardProgress(summary));
+  }
+
   function showFeedback() {
     const answered = game.phase === 'answered';
     const firstRound = game.answers.length === 0;
@@ -400,6 +426,7 @@ const RateLogic = (() => {
     byId('results-page').hidden = !finished;
     if (finished) return showResults();
     showRound(game.round);
+    showSession();
     showFeedback();
     showMarks(false);
   }

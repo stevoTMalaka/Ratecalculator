@@ -286,6 +286,7 @@ const answers = (correct, incorrect) => [
 ];
 const award = (correct, incorrect) => L.awardFor(L.summarise(answers(correct, incorrect)));
 const statement = (correct, incorrect) => L.statementFor(L.summarise(answers(correct, incorrect)));
+const progress = (correct, incorrect) => L.awardProgress(L.summarise(answers(correct, incorrect)));
 
 test('summarises a known series', () => {
   const series = [[true, 10000], [false, 20000], [true, 30000], [false, 40000]]
@@ -320,6 +321,46 @@ test('gives silver at exactly 80%', () => {
 test('gives no award just below 80%', () => {
   assert.equal(award(15, 4), null);
   assert.equal(award(79, 21), null);
+});
+
+test('shows the progress towards the cup without an error', () => {
+  assert.equal(progress(0, 0), '0 of 10 for the cup');
+  assert.equal(progress(9, 0), '9 of 10 for the cup');
+  assert.equal(progress(10, 0), 'Cup level reached');
+});
+
+test('shows the progress towards silver with errors', () => {
+  assert.equal(progress(8, 1), '9 of 10 for silver');
+  assert.equal(progress(9, 1), 'Silver level reached');
+  assert.equal(progress(7, 2), '9 of 10 for silver');
+  assert.equal(progress(5, 3), '8 of 15 for silver');
+});
+
+test('falls from the cup level to silver through an error', () => {
+  assert.equal(progress(10, 1), 'Silver level reached');
+});
+
+test('reaches silver at exactly 80%', () => {
+  assert.equal(progress(8, 2), 'Silver level reached');
+  assert.equal(progress(12, 3), 'Silver level reached');
+  assert.equal(progress(11, 3), '14 of 15 for silver');
+});
+
+test('progress agrees with the award', () => {
+  const reached = { 'Cup level reached': 'cup', 'Silver level reached': 'silver' };
+  for (let correct = 0; correct <= 60; correct += 1) {
+    for (let incorrect = 0; incorrect <= 15; incorrect += 1) {
+      const text = progress(correct, incorrect);
+      const context = `${correct} correct, ${incorrect} incorrect: ${text}`;
+      assert.equal(reached[text] ?? null, award(correct, incorrect), context);
+      if (text in reached) continue;
+      const [, total, target, name] = text.match(/^(\d+) of (\d+) for (the cup|silver)$/);
+      assert.equal(Number(total), correct + incorrect, context);
+      assert.ok(Number(target) > Number(total), context);
+      assert.equal(award(target - incorrect, incorrect), name === 'silver' ? 'silver' : 'cup', context);
+      assert.equal(award(target - incorrect - 1, incorrect), null, context);
+    }
+  }
 });
 
 test('statement for the cup', () => {
