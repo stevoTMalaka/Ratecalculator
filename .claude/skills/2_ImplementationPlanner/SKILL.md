@@ -7,7 +7,7 @@ argument-hint: <issue numbers, e.g. 12 13>
 
 # Create implementation plans for tasks
 
-Result: each task issue contains a section `## Implementation Plan - [Task Title]` that `/102_CodeImplementer` can follow.
+Result: each task issue contains a section `## Implementation Plan - [Task Title]` that `/3_CodeImplementer` can follow.
 
 If `superpowers:writing-plans` auto-invokes, decline it. The plan format below applies.
 
@@ -77,4 +77,4 @@ For each task, write the current issue body plus the plan section to a temporary
 gh issue edit <N> --body-file <file> --remove-label "status:ready-for-planning" --add-label "status:ready-for-implementation"
 ```
 
-If a label is missing in the repo, create it with `gh label create`. Tell Stefan the tasks are ready for `/102_CodeImplementer`.
+If a label is missing in the repo, create it with `gh label create`. Tell Stefan the tasks are ready for `/3_CodeImplementer`.

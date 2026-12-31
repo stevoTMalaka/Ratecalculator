@@ -6,7 +6,7 @@ argument-hint: "[what the tasks are about, optional]"
 
 # Task Creator
 
-Creates task issues that are ready for `/101_ImplementationPlanner`. No implementation plans are written here.
+Creates task issues that are ready for `/2_ImplementationPlanner`. No implementation plans are written here.
 
 - **A problem found while working on something else** → Path A
 - **New work, such as a feature or a part of the project description** → Path B
@@ -94,4 +94,4 @@ Create the issues in dependency order, so that "Depends on" can use real numbers
 
 ## Report
 
-List the issue numbers, titles and URLs in working order, and tell Stefan they are ready for `/101_ImplementationPlanner`.
+List the issue numbers, titles and URLs in working order, and tell Stefan they are ready for `/2_ImplementationPlanner`.
